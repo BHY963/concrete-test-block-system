@@ -65,3 +65,7 @@ py -3.13 -m venv .venv
 - `assets\新建数据库.dat` 是空库模板，不是用户数据。
 - 打包完把 exe 覆盖到上级目录，`新建数据库.dat` / `Temp.ini` 留在用户目录不要动。
 - 单文件 exe 首次运行会在 exe 同目录生成 `Temp.ini`、`新建数据库.dat`、`_temp\`，exe 需放在可写目录。
+
+## 许可
+
+本项目采用 [MIT License](LICENSE) 开源。
