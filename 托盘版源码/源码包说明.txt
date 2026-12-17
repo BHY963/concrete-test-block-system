@@ -1,0 +1,73 @@
+混凝土试块留置系统 V3.0 托盘单文件版 — 源码包说明
+====================================================
+
+一、包内文件
+------------
+app_entry.py        启动器源码：托盘、关闭询问、首次运行文件准备、加载主程序
+hcb_tray.spec       PyInstaller 单文件打包配置
+assets/hcb_ui.bin   主模块（Python 3.13 字节码，由完整源码编译）
+assets/hcb_core.pyc 业务逻辑模块（Python 3.13 字节码，由完整源码编译）
+assets/hcb_db.pyc   数据库访问模块（Python 3.13 字节码，由完整源码编译）
+assets/app.ico      程序/托盘图标
+assets/新建数据库.dat 空白 Access 数据库模板（无密码，首次运行复制到 exe 同级）
+
+完整源码/           完整可读源码（对应交付 V3.0，2026-12-15 由交付版字节码还原）
+  hcb_ui.py / hcb_core.py / hcb_db.py
+  启动开发版.bat、版本说明.txt
+
+build_assets.py     把 完整源码/*.py 编译为 3.13 字节码写入 assets/
+                    （改 .py 后必跑，详见仓库根目录 开发说明.md）
+开发说明.md         直接编辑 / 二次开发指南（开发运行、重编字节码、脱敏默认值差异）
+
+说明：完整源码由交付版 assets 字节码（Python 3.13）反编译还原并逐函数核对
+（core 24/24、db 20/20、ui 158/158 个代码对象），功能与交付 V3.0 一致；
+默认城市改为北京、默认库名改为 新建数据库.dat；数据库不设密码（.dat 不加密），
+代码与连接串中不含密码，详见“完整源码/版本说明.txt”。
+assets/ 内字节码已由本仓库源码重新生成；
+修改 完整源码/*.py 后执行 build_assets.py 即可刷新。
+
+二、构建环境
+------------
+Python 3.13（64 位）
+依赖版本：
+  ttkbootstrap==2.2.3
+  openpyxl==3.1.5
+  access_parser==0.0.6
+  pystray
+  pillow
+  pyinstaller
+
+安装示例：
+  uv venv --python 3.13 .venv
+  uv pip install --python .venv/Scripts/python.exe ttkbootstrap==2.2.3 ^
+      openpyxl==3.1.5 access_parser==0.0.6 pystray pillow pyinstaller
+
+三、构建命令
+------------
+  cd <本目录>
+  .venv\Scripts\python.exe build_assets.py     # 改了源码后需要
+  .venv\Scripts\pyinstaller.exe --noconfirm --clean hcb_tray.spec
+
+产物：dist\混凝土试块留置系统V3.0.exe（单文件，约 24.5MB）
+
+四、运行时行为
+--------------
+1. 单文件启动后，程序目录（exe 所在目录）首次运行会生成：
+   - Temp.ini（GBK 编码，数据库名使用相对路径“新建数据库.dat”）
+   - 新建数据库.dat（空白 Access 库）
+   - _temp 目录（数据库代理 VBS，写入时自动创建）
+   因此 exe 需放在可写目录，不要放 Program Files 等受限位置。
+   若用户已有 Temp.ini/数据库，程序不会覆盖，可继续沿用。
+2. 点击窗口关闭按钮：弹窗选择“退出程序”或“最小化到托盘”。
+3. 托盘图标：双击恢复窗口；右键菜单含“显示主界面 / 最小化到托盘 / 退出程序”。
+4. 托盘创建失败时，“最小化到托盘”自动退回最小化到任务栏，窗口不会丢。
+
+五、已知开发注意点
+------------------
+- 主模块 hcb_ui 依赖 sys.frozen 判断 APP_DIR；单文件下 APP_DIR=exe 所在目录。
+- Tk 的 Toplevel 若在首次映射前设置 attributes('-topmost', True)，
+  窗口位置会被重置到 (0,0)，关闭弹窗因此不使用 topmost。
+- 数据库为 Access 97（Jet 4.0）格式，读写通过 32 位 cscript + VBS 代理完成。
+- 完整源码已在 Python 3.13 + 上述依赖下实测：导入、建库、读写试块/温度、
+  成熟度/到期计算、CSV/Excel 导出通过；托盘与关闭询问逻辑在 app_entry.py，
+  不在 hcb_ui.py 内。

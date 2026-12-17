@@ -1,0 +1,47 @@
+完整源码（对应交付 V3.0）— 版本说明
+====================================
+
+一、来源
+--------
+2026-12-15 由交付版 V3.0（2026-10-17 构建）assets 中的 Python 3.13 字节码
+（hcb_core.pyc、hcb_db.pyc、hcb_ui.bin）反编译还原：
+  - 使用 pycdc-rs 0.8.4 反编译；
+  - 人工修复其 try/except/finally、多分支异常与早期 return 的结构错误，
+    以及列表推导条件（工程名称/工程部位应为“或”）等语义偏差；
+  - 与 assets 字节码逐函数（代码对象）比对：core 24/24、db 20/20、ui 158/158。
+    除下文脱敏改动与等价编译差异外，逻辑与交付版一致。
+此前 2026-10-16 源码快照（缺 80 个 UI 函数、建表升级、天气回填等）已被本目录取代。
+
+二、与原始交付版字节码的差异（脱敏 + 去数据库密码）
+--------------------------------------------------
+1. hcb_db.py: 不再设置数据库密码。删除密码常量及所有连接串中的密码参数；
+   空白模板库（assets/新建数据库.dat）与交付目录的 新建数据库.dat
+   均已清空数据库密码，库不加密；create_db() 新建的库同样无密码。
+2. hcb_core.py: 默认 地区=北京、文件名=新建数据库.dat（原为旧客户城市/库名）。
+3. hcb_ui.py: 默认城市 北京，快速城市按钮去掉旧客户城市。
+功能逻辑与原始交付版一致；assets/ 已用本目录源码重编，默认值同步为
+北京 / 新建数据库.dat，且不含任何数据库密码；exe 已重新打包。
+
+三、相对 10-16 快照已补齐的内容
+------------------------------
+- hcb_ui.py: TableGridOverlay、HCBEntrustDialog、HCBSystemSettingsDialog、
+  表头/工程筛选、历史工程下拉、标养/同养委托日期与同养记录导出跳转、
+  天气自动更新与温度回填、到期每日调度、邮件自动发送、标题栏/菜单配色、
+  开机自启管理等。
+- hcb_core.py: _as_flag、_resolve_city_coords、get_weather_range、
+  auto_update_weather、_temp_unchanged、backfill_temperature、
+  _block_maturity_from_temps、next_daily_slot。
+- hcb_db.py: _cleanup_stale_vbs、ensure_schema、ensure_schema_once、
+  skxx_upsert_batch、_run_batch_vbs；gcxx 表含 标养委托日期/同养委托日期 两列
+  （skxx 含 试块ID 绑定）。
+
+四、使用
+--------
+- 直接运行（需要 Python 3.13 + 依赖，见 源码包说明.txt）：
+    启动开发版.bat 或 python hcb_ui.py
+- 修改 .py 后重新生成打包字节码并打包：
+    cd 托盘版源码
+    python build_assets.py
+    pyinstaller --noconfirm --clean hcb_tray.spec
+  注意 build_assets.py 会覆盖 assets/ 里的字节码（当前内容也由源码生成）；
+  回退：git checkout -- 托盘版源码/assets
